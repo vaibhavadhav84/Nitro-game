@@ -1,0 +1,5 @@
+[
+ {"name":"Strada V12","kph":304,"accel":17,"handling":84,"capacity":100,"brake":31},
+ {"name":"Rook GT","kph":326,"accel":15,"handling":74,"capacity":115,"brake":34},
+ {"name":"Arclight R","kph":348,"accel":19,"handling":92,"capacity":125,"brake":36}
+]

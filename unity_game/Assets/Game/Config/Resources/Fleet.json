@@ -1,0 +1,12 @@
+{
+  "cars": [
+    { "name": "Strada V12", "topKph": 304, "accel": 17, "handling": 84, "capacity": 100, "brake": 31 },
+    { "name": "Rook GT", "topKph": 326, "accel": 15, "handling": 74, "capacity": 115, "brake": 34 },
+    { "name": "Arclight R", "topKph": 348, "accel": 19, "handling": 92, "capacity": 125, "brake": 36 }
+  ],
+  "boostDrain": 23,
+  "driftGain": 0.17,
+  "steerResponse": 6,
+  "gravity": 24,
+  "targets": [55, 59, 62]
+}

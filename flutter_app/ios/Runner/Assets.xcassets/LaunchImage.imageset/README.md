@@ -1,0 +1,1 @@
+The launch mark uses the same polygons as the launcher icon on a solid #100F23 field. Each image represents a 170-point square centered in the landscape storyboard. Original source is in `tool/apex-mark.svg`.

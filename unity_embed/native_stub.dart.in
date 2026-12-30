@@ -1,0 +1,19 @@
+// The optional Unity export replaces this file in the separate Flutter host.
+import 'package:flutter/widgets.dart';
+
+const nativeEnabled = false;
+
+class NativeRace extends StatelessWidget {
+  const NativeRace({
+    super.key,
+    required this.options,
+    required this.onEvent,
+    required this.commands,
+  });
+  final Map<String, dynamic> options;
+  final void Function(Map<String, dynamic>) onEvent;
+  final Stream<String> commands;
+  @override
+  Widget build(BuildContext context) =>
+      throw UnsupportedError('Unity export not configured');
+}

@@ -1,0 +1,60 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:velocity/game_bridge/native.dart';
+
+void main() {
+  testWidgets('starts once, preserves early pause and grants one result', (
+    tester,
+  ) async {
+    final sent = <String>[];
+    final events = <Map<String, dynamic>>[];
+    final session = UnitySession({'track': 2}, sent.add, events.add);
+    await tester.pump(const Duration(milliseconds: 1510));
+    expect(sent, ['{"type":"hello"}', '{"type":"hello"}']);
+    session.command('pause');
+    session.receive('ignored');
+    session.receive('{"type":"finish"}');
+    session.receive('{"type":"ready"}');
+    session.receive('{"type":"ready"}');
+    expect(sent.length, 3);
+    expect(jsonDecode(sent.last), {'type': 'race', 'track': 2});
+    session.receive('{"type":"started"}');
+    expect(jsonDecode(sent.last)['type'], 'pause');
+    session.command('resume');
+    expect(jsonDecode(sent.last)['type'], 'resume');
+    session.receive('{"type":"finish","time":42.5}');
+    session.receive('{"type":"finish","time":42.5}');
+    session.close();
+    await tester.pump(const Duration(seconds: 50));
+    expect(events, [
+      {'type': 'started'},
+      {'type': 'finish', 'time': 42.5},
+    ]);
+    expect(sent.length, 6);
+    expect(jsonDecode(sent.last)['type'], 'release');
+  });
+
+  testWidgets('disposal cancels cold start probes and ignores late replies', (
+    tester,
+  ) async {
+    final sent = <String>[];
+    final session = UnitySession({}, sent.add, (_) => fail('late event'));
+    session.close();
+    session.receive('{"type":"ready"}');
+    await tester.pump(const Duration(seconds: 50));
+    expect(sent, isEmpty);
+  });
+
+  testWidgets('startup deadline releases a stalled scene', (tester) async {
+    final sent = <String>[];
+    final events = <Map<String, dynamic>>[];
+    final session = UnitySession({}, sent.add, events.add);
+    session.receive('{"type":"ready"}');
+    await tester.pump(const Duration(seconds: 46));
+    session.receive('{"type":"started"}');
+    expect(events.single['type'], 'error');
+    expect(sent.length, 2);
+    expect(jsonDecode(sent.last)['type'], 'release');
+  });
+}

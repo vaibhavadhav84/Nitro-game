@@ -1,0 +1,5 @@
+{
+  "name": "ApexTide",
+  "rootNamespace": "ApexTide",
+  "references": ["FlutterEmbed.Runtime", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"]
+}

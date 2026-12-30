@@ -1,0 +1,7 @@
+.DS_Store
+releases/
+unity_embed/.check/
+unity_embed/__pycache__/
+unity_game/.cache/
+unity_game/SimulationTests/obj/
+unity_game/SimulationTests/bin/

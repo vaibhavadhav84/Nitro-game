@@ -1,0 +1,131 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_embed_unity/flutter_embed_unity.dart';
+
+const nativeEnabled = true;
+
+class NativeRace extends StatefulWidget {
+  const NativeRace({
+    super.key,
+    required this.options,
+    required this.onEvent,
+    required this.commands,
+  });
+
+  final Map<String, dynamic> options;
+  final void Function(Map<String, dynamic>) onEvent;
+  final Stream<String> commands;
+
+  @override
+  State<NativeRace> createState() => _NativeRaceState();
+}
+
+class _NativeRaceState extends State<NativeRace> {
+  late final UnitySession _session;
+  late StreamSubscription<String> _subscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _session = UnitySession(
+      widget.options,
+      (json) => sendToUnity('RaceBridge', 'Receive', json),
+      (event) => widget.onEvent(event),
+    );
+    _subscription = widget.commands.listen(_session.command);
+  }
+
+  @override
+  void didUpdateWidget(NativeRace oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.commands != oldWidget.commands) {
+      _subscription.cancel();
+      _subscription = widget.commands.listen(_session.command);
+    }
+  }
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    _session.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      EmbedUnity(onMessageFromUnity: _session.receive);
+}
+
+// The plugin keeps a single player after disposal. A fresh embed can start
+// with an existing scene, so the bridge also responds to explicit probes.
+class UnitySession {
+  UnitySession(Map<String, dynamic> options, this._send, this._event)
+    : _race = jsonEncode({...options, 'type': 'race'}) {
+    _probe = Timer.periodic(const Duration(milliseconds: 750), (_) {
+      _send('{"type":"hello"}');
+    });
+    _timeout = Timer(const Duration(seconds: 45), () {
+      _end({
+        'type': 'error',
+        'message': 'Unity did not start. Check the exported race scene.',
+      });
+    });
+  }
+
+  final String _race;
+  final void Function(String) _send;
+  final void Function(Map<String, dynamic>) _event;
+  late final Timer _probe;
+  late final Timer _timeout;
+  bool _sent = false;
+  bool _started = false;
+  bool _ended = false;
+  bool _paused = false;
+
+  void receive(String raw) {
+    if (_ended) return;
+    final dynamic message;
+    try {
+      message = jsonDecode(raw);
+    } on FormatException {
+      return;
+    }
+    if (message is! Map<String, dynamic>) return;
+    switch (message['type']) {
+      case 'ready' when !_sent:
+        _probe.cancel();
+        _sent = true;
+        _send(_race);
+      case 'started' when _sent && !_started:
+        _timeout.cancel();
+        _started = true;
+        if (_paused) _send('{"type":"pause"}');
+        _event(message);
+      case 'finish' when _started:
+      case 'quit' when _sent:
+      case 'error':
+        _end(message);
+    }
+  }
+
+  void command(String type) {
+    if (_ended || (type != 'pause' && type != 'resume')) return;
+    _paused = type == 'pause';
+    if (_started) _send(jsonEncode({'type': type}));
+  }
+
+  void _end(Map<String, dynamic> event) {
+    close();
+    _event(event);
+  }
+
+  void close() {
+    if (_ended) return;
+    _ended = true;
+    _probe.cancel();
+    _timeout.cancel();
+    if (_sent) _send('{"type":"release"}');
+  }
+}
